@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "image": "18-fighter-jet-military-plane-airplane-usa-hd-widescreen.jpg",
+  "image_attributes": {
+    "传感器型号": "卫星 / 光学 / GF-2",
+    "载荷类型": "可见光",
+    "天气": "雨天",
+    "环境": "机场",
+    "光照": "阴天散射光",
+    "影像ID": "3683bce2e9c4bd07",
+    "文件名": "18-fighter-jet-military-plane-airplane-usa-hd-widescreen.jpg",
+    "文件类型": "Jpg",
+    "存储路径": "E:\\data_tool\\label_tool_client\\testimages\\test\\images\\18-fighter-jet-military-plane-airplane-usa-hd-widescreen.jpg",
+    "图像长度": "1213",
+    "图像宽度": "1700",
+    "录入时间": "2026-05-11 09:05:17",
+    "能见度": "中",
+    "任务类型": "装甲目标普查",
+    "拍摄高度": "220m",
+    "视角": "侧视",
+    "采集单位": "单位1",
+    "备注": "真实图片扩展测试样本-65"
+  },
+  "annotations": [
+    {
+      "shape_id": "shape-5dd121d0fe21",
+      "target_id": "shape-5dd121d0fe21",
+      "bbox_index": 0,
+      "class_id": "弹药运输车",
+      "class_name": "弹药运输车",
+      "description": "弹药运输车 目标，扩展压力测试样本",
+      "attributes": {
+        "标注框ID": "3683bce2e9c4bd07-0001",
+        "影像ID": "3683bce2e9c4bd07",
+        "水平框xmin": "187.00",
+        "水平框ymin": "256.00",
+        "水平框xmax": "1592.00",
+        "水平框ymax": "841.00",
+        "旋转框中心x": "889.50",
+        "旋转框中心y": "548.50",
+        "旋转框长度": "1405.00",
+        "旋转框宽度": "585.00",
+        "标注时间": "2026-05-11 09:05:17",
+        "标注人员": "l",
+        "辨识度": "需复核",
+        "新旧状态": "受损",
+        "目标型号": "弹药运输车-型号-11",
+        "国家地区": "中国",
+        "运动方向": "向北",
+        "运动速度": "滑行",
+        "遮挡程度": "局部出框",
+        "载荷状态": "外挂设备",
+        "检查人员": "质检员5"
+      },
+      "anchor": {
+        "x1": 187,
+        "y1": 256,
+        "x2": 1592,
+        "y2": 841
+      }
+    }
+  ]
+}

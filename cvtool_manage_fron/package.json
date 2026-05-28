@@ -1,0 +1,23 @@
+{
+  "name": "cv-training-data-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:local": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "prepare:test-data": "node scripts/prepare-real-test-data.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "preview:local": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.1.0",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.561.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "recharts": "^3.6.0",
+    "vite": "^7.2.7"
+  }
+}

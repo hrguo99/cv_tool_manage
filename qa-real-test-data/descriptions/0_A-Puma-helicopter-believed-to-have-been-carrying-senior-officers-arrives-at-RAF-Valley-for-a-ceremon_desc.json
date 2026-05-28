@@ -1,0 +1,64 @@
+{
+  "version": 2,
+  "image": "0_A-Puma-helicopter-believed-to-have-been-carrying-senior-officers-arrives-at-RAF-Valley-for-a-ceremon.jpg",
+  "image_attributes": {
+    "传感器型号": "卫星 / 光学 / GF-2",
+    "载荷类型": "可见光",
+    "天气": "雾天",
+    "环境": "山地",
+    "光照": "阴天散射光",
+    "影像ID": "dfcdbb241e389b58",
+    "文件名": "0_A-Puma-helicopter-believed-to-have-been-carrying-senior-officers-arrives-at-RAF-Valley-for-a-ceremon.jpg",
+    "文件类型": "Jpg",
+    "存储路径": "E:\\data_tool\\label_tool_client\\testimages\\test\\images\\0_A-Puma-helicopter-believed-to-have-been-carrying-senior-officers-arrives-at-RAF-Valley-for-a-ceremon.jpg",
+    "图像长度": "900",
+    "图像宽度": "1200",
+    "录入时间": "2026-05-11 09:02:32",
+    "能见度": "受沙尘影响",
+    "任务类型": "道路巡检",
+    "拍摄高度": "115m",
+    "视角": "正视",
+    "采集单位": "单位2",
+    "备注": "真实图片扩展测试样本-2"
+  },
+  "annotations": [
+    {
+      "shape_id": "shape-6da5db474369",
+      "target_id": "shape-6da5db474369",
+      "bbox_index": 0,
+      "class_id": "民用车辆",
+      "class_name": "民用车辆",
+      "description": "民用车辆 目标，扩展压力测试样本",
+      "attributes": {
+        "标注框ID": "dfcdbb241e389b58-0001",
+        "影像ID": "dfcdbb241e389b58",
+        "水平框xmin": "100.00",
+        "水平框ymin": "200.00",
+        "水平框xmax": "1159.00",
+        "水平框ymax": "688.00",
+        "旋转框中心x": "629.50",
+        "旋转框中心y": "444.00",
+        "旋转框长度": "1059.00",
+        "旋转框宽度": "488.00",
+        "标注时间": "2026-05-11 09:02:32",
+        "标注人员": "l",
+        "辨识度": "较清晰",
+        "新旧状态": "九成新",
+        "object_custom_1": "4",
+        "目标型号": "民用车辆-型号-02",
+        "国家地区": "中国",
+        "运动方向": "向北",
+        "运动速度": "低速",
+        "遮挡程度": "轻微遮挡",
+        "载荷状态": "轻载",
+        "检查人员": "质检员2"
+      },
+      "anchor": {
+        "x1": 100,
+        "y1": 200,
+        "x2": 1159,
+        "y2": 688
+      }
+    }
+  ]
+}

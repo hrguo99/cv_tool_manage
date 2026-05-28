@@ -1,0 +1,10 @@
+﻿Package: cvtool_dev_offline_20260525_120948
+CreatedAt: 2026-05-25 12:09:53
+Source: E:\cvtool
+Node: v24.14.1
+Npm: 11.12.1
+Start: start-offline-dev.bat
+URL: http://127.0.0.1:5173
+Includes: source, docs, scripts, node_modules, Windows Node runtime, QA report
+Excludes: dist, .tmp, release history
+QAReport: docs/离线开发包测试报告.md
