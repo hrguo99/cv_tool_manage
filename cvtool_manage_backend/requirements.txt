@@ -11,3 +11,4 @@ minio==7.2.7
 aiofiles==23.2.1
 jsonschema==4.23.0
 Pillow>=10.0.0
+dmPython @ https://github.com/CharlesHeCN/dmPython/releases/download/v1.0.0/dmPython-1.0.0-cp311-cp311-linux_x86_64.whl

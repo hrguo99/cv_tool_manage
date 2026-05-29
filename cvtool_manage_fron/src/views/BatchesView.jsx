@@ -67,7 +67,7 @@ function BatchesView({
   });
   const listedBatches = [
     ...pendingBatches.map((batch) => ({ ...batch, listStatus: "未入库", listReview: batch.reviewSampleAssetIds?.length && Object.keys(batch.reviewDecisions || {}).length === batch.reviewSampleAssetIds.length ? "已质检" : "未质检", listPending: true })),
-    ...batches.filter((batch) => !pendingBatches.some((pb) => pb.id === batch.id)).map((batch) => ({ ...batch, listStatus: "已入库", listReview: batch.reviewStatus === "已质检" || batch.reviewStatus === "已质检" ? "已质检" : "未质检", listPending: false })),
+    ...batches.filter((batch) => !pendingBatches.some((pb) => pb.id === batch.id)).map((batch) => ({ ...batch, listStatus: "已入库", listReview: batch.reviewStatus === "已质检" ? "已质检" : "未质检", listPending: false })),
   ];
   const batchRows = listedBatches.map((batch) => {
     const rowAssets = batch.listPending ? (pendingAssets?.items ?? pendingAssets ?? []) : (assets?.items ?? assets ?? []);

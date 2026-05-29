@@ -69,6 +69,9 @@ class DatasetService:
             imageCount, objectCount, splitCounts, classDistribution,
             sceneDistribution, assetIds
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"preview_dataset called: batch_ids={batch_ids}, filters={filters}")
         filters = filters or {}
         selected_classes = selected_classes or []
         split_config = split_config or {"train": 80, "val": 10, "test": 10}
@@ -126,6 +129,7 @@ class DatasetService:
                         attrs = json.loads(asset.image_attributes)
                     except (json.JSONDecodeError, TypeError):
                         attrs = {}
+            logger.info(f"Asset {asset.id} attrs keys: {list(attrs.keys())}, attr_keys_filter: {filters.get('attrKeys', [])},光照 value: {attrs.get('光照')}")
 
             # Scene filter
             scene_filter = filters.get("scene", [])
@@ -165,6 +169,39 @@ class DatasetService:
             quality_filter = filters.get("quality", [])
             if quality_filter and len(quality_filter) > 0:
                 if asset.quality not in quality_filter:
+                    continue
+
+            # Attribute keys filter
+            attr_keys_filter = filters.get("attrKeys", [])
+            if attr_keys_filter and len(attr_keys_filter) > 0:
+                asset_attr_keys = set((attrs or {}).keys())
+                if not any(k in asset_attr_keys for k in attr_keys_filter):
+                    continue
+
+            # Attribute pairs filter - group by key, values within same key are OR
+            attr_pairs_filter = filters.get("attrPairs", [])
+            if attr_pairs_filter and len(attr_pairs_filter) > 0:
+                # Group pairs by key
+                from urllib.parse import unquote
+                pairs_by_key: Dict[str, List[str]] = {}
+                for pair in attr_pairs_filter:
+                    if "=" in pair:
+                        key, value = pair.split("=", 1)
+                        key = unquote(key)
+                        value = unquote(value)
+                        if key not in pairs_by_key:
+                            pairs_by_key[key] = []
+                        pairs_by_key[key].append(value)
+                logger.info(f"pairs_by_key = {pairs_by_key}")
+                # For each key, asset must match at least one value (OR logic across values for same key)
+                pair_matches = True
+                for key, values in pairs_by_key.items():
+                    asset_value = attrs.get(key)
+                    logger.info(f"  checking key={key}, values={values}, asset_value={asset_value}")
+                    if asset_value is None or asset_value not in values:
+                        pair_matches = False
+                        break
+                if not pair_matches:
                     continue
 
             filtered_assets.append(asset)

@@ -1,16 +1,10 @@
-from app.core.config import get_settings
+from app.core.database_strategy import get_database_strategy, get_db_dialect
 
 
 def get_db_type() -> str:
-    """自动检测数据库类型"""
-    try:
-        settings = get_settings()
-        db_url = settings.database_url.lower()
-        if "dm" in db_url or "dameng" in db_url or "dmmbs" in db_url:
-            return "dameng"
-        return "postgresql"
-    except:
-        return "postgresql"
+    """自动检测数据库类型 (兼容旧接口，内部委托给策略模式)"""
+    dialect = get_db_dialect()
+    return "dameng" if dialect == "dm" else "postgresql"
 
 
 class StatsQuery:
@@ -22,6 +16,9 @@ class StatsQuery:
         "weather": "weather",
         "time_of_day": "light_condition",
     }
+
+    def __init__(self):
+        self.strategy = get_database_strategy()
 
     def get_distribution_sql(self, metric: str) -> str:
         """获取分布统计 SQL"""
@@ -45,32 +42,14 @@ class StatsQuery:
         if field in CORE_FIELDS:
             return f"{alias}.{field} = '{value}'"
         else:
-            # Extra field in JSONB
-            return f"{alias}.extra_attributes->>'{field}' = '{value}'"
+            # Extra field in JSON - use database-specific JSON extraction
+            if self.strategy.is_dameng():
+                # DaMeng uses JSON_VALUE function
+                return f"JSON_VALUE({alias}.extra_attributes, '$.{field}') = '{value}'"
+            else:
+                # PostgreSQL uses ->> operator
+                return f"{alias}.extra_attributes->>'{field}' = '{value}'"
 
     def get_environment_distribution_sql(self) -> str:
         """获取环境分布 SQL（兼容模式）"""
-        db_type = get_db_type()
-        if db_type == "dameng":
-            return """
-                SELECT
-                    CASE
-                        WHEN environment IS NULL OR environment = '' THEN '未填写'
-                        ELSE environment
-                    END as env,
-                    COUNT(*) as count
-                FROM asset_attributes
-                WHERE deleted_at IS NULL
-                GROUP BY env
-                ORDER BY count DESC
-            """
-        else:
-            return """
-                SELECT
-                    COALESCE(NULLIF(environment, ''), '未填写') as env,
-                    COUNT(*) as count
-                FROM asset_attributes
-                WHERE deleted_at IS NULL
-                GROUP BY env
-                ORDER BY count DESC
-            """
+        return self.strategy.get_environment_distribution_sql()

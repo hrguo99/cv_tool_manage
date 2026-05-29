@@ -52,29 +52,26 @@ function IngestView({ importForm, updateImportField, zipInputRef, folderInputRef
               <div className="form-field">
                 <label>上传单位</label>
                 <select value={importForm.uploaderOrg} onChange={(e) => updateImportField("uploaderOrg", e.target.value)} disabled={currentUser?.role === "上传员" || !units.length}>
-                  {units.length === 0 ? (
-                    <option value="">请先加载单位列表</option>
-                  ) : (
-                    units.map((unit) => <option key={unit.id || unit.name} value={unit.name}>{unit.name}</option>)
-                  )}
+                  {units.map((unit) => <option key={unit.id || unit.name} value={unit.name}>{unit.name}</option>)}
                 </select>
               </div>
             </div>
             <div className="upload-action-grid">
-              <button className="upload-action-card primary" type="button" disabled={!canImport} onClick={() => zipInputRef.current?.click()}>
+              <button className="upload-action-card primary" type="button" disabled={!canImport || !importForm.uploaderOrg} onClick={() => zipInputRef.current?.click()}>
                 <span><FileArchive size={22} /></span>
                 <strong>上传 zip</strong>
                 <small>推荐上传方式，自动读取 images / labels / descriptions</small>
               </button>
-              <button className="upload-action-card" type="button" disabled={!canImport} onClick={handleFolderPick}>
+              <button className="upload-action-card" type="button" disabled={!canImport || !importForm.uploaderOrg} onClick={handleFolderPick}>
                 <span><FolderOpen size={22} /></span>
                 <strong>选择文件夹</strong>
                 <small>系统目录读取，保留本地目录结构</small>
               </button>
             </div>
-            <input type="file" accept=".zip" ref={zipInputRef} onChange={handleZipUpload} style={{ display: "none" }} />
-            <input type="file" webkitdirectory="" directory="" ref={folderInputRef} onChange={handleFolderUpload} style={{ display: "none" }} />
+            {!importForm.uploaderOrg && <div className="permission-hint"><AlertTriangle size={14} />请先选择上传单位</div>}
             {!canImport && <div className="permission-hint"><AlertTriangle size={14} />当前账号只有查看权限，不能导入解析数据。</div>}
+            <input type="file" accept=".zip" ref={zipInputRef} onChange={(e) => handleZipUpload(e, importForm.uploaderOrg)} style={{ display: "none" }} />
+            <input type="file" webkitdirectory="" directory="" ref={folderInputRef} onChange={handleFolderUpload} style={{ display: "none" }} />
             <div className="parse-progress-card">
               <div className="progress-title">
                 <div>

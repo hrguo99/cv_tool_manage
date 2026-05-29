@@ -108,18 +108,40 @@ export async function saveAssetBlob(blobKey, blob) {
 }
 
 export async function restoreAssetBlobUrls(assets) {
+  if (!assets?.length) return assets;
   const restored = [];
-  for (const asset of assets) {
-    if (!asset.blobKey || asset.imageUrl) {
-      restored.push(asset);
-      continue;
-    }
-    try {
-      const blob = await getBlob(asset.blobKey);
-      restored.push(blob ? { ...asset, imageUrl: URL.createObjectURL(blob) } : asset);
-    } catch {
-      restored.push(asset);
-    }
+  try {
+    const db = await openDb();
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const store = tx.objectStore(STORE_NAME);
+    const results = await new Promise((resolve, reject) => {
+      const assetResults = [];
+      let completed = 0;
+      for (const asset of assets) {
+        if (!asset.blobKey || asset.imageUrl) {
+          assetResults.push(asset);
+          completed++;
+          if (completed === assets.length) resolve(assetResults);
+          continue;
+        }
+        const request = store.get(asset.blobKey);
+        request.onsuccess = () => {
+          const blob = request.result;
+          assetResults.push(blob ? { ...asset, imageUrl: URL.createObjectURL(blob) } : asset);
+          completed++;
+          if (completed === assets.length) resolve(assetResults);
+        };
+        request.onerror = () => {
+          assetResults.push(asset);
+          completed++;
+          if (completed === assets.length) resolve(assetResults);
+        };
+      }
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+    return results;
+  } catch {
+    return assets;
   }
-  return restored;
 }

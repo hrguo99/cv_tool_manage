@@ -14,6 +14,9 @@ from app.repositories.review import ReviewRecordRepository
 from app.services.file_service import FileService
 from app.utils.minio_client import MinioClient
 from app.models.asset import PendingAsset
+from app.core.logging_config import get_logger
+
+logger = get_logger("app.services.import_service")
 
 
 class ImportService:
@@ -27,6 +30,7 @@ class ImportService:
         self.minio = MinioClient.get_instance()
 
     def create_batch(self, batch_name: str, uploader_org: str = None, source_type: str = "zip") -> dict:
+        logger.info(f"Creating batch: name={batch_name}, uploader={uploader_org}")
         batch_no = f"B-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
         batch = self.batch_repo.create_batch(
             batch_no=batch_no,

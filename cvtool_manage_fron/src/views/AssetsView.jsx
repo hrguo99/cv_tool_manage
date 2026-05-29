@@ -628,6 +628,8 @@ export default function AssetsView({
   // Fetch matching stats from backend when filters change
   useEffect(() => {
     const actualClasses = filters.classes.filter(c => c && c !== "全部");
+    const attrKeyFilter = filters.attrKeys || [];
+    const attrPairFilter = filters.attrPairs || [];
     previewDatasetFromBackend({
       batchIds: [],
       filters: {
@@ -637,8 +639,10 @@ export default function AssetsView({
         light: filters.light && filters.light !== "全部" ? [filters.light] : [],
         weather: filters.weather && filters.weather !== "全部" ? [filters.weather] : [],
         payloadType: filters.payloadType && filters.payloadType !== "全部" ? [filters.payloadType] : [],
+        attrKeys: attrKeyFilter,
+        attrPairs: attrPairFilter,
       },
-      selectedClasses: selectedClasses.length ? selectedClasses : filteredClasses,
+      selectedClasses: selectedClasses.length ? selectedClasses : [],
       splitConfig: DEFAULT_SPLIT,
       splitEnabled: false,
       distributionMetric: distributionMetric,

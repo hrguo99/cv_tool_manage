@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, DateTime, Integer, Boolean, Text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Column, String, DateTime, Integer, Boolean, Text, JSON
 from sqlalchemy.orm import relationship
 from app.models.base import Base
 
@@ -18,8 +17,8 @@ class PendingAsset(Base):
     height = Column(Integer, nullable=True)
     image_key = Column(String(500), nullable=True)
     quality = Column(String(20), nullable=True)
-    issues = Column(JSONB, default=list)
-    image_attributes = Column(JSONB, default=dict)
+    issues = Column(JSON, default=list)
+    image_attributes = Column(JSON, default=dict)
     is_sampled = Column(Boolean, default=False)
     sample_decision = Column(String(20), nullable=True)
     review_status = Column(String(20), default="pending")
@@ -44,7 +43,7 @@ class PendingAnnotation(Base):
     w = Column(String(20), nullable=True)
     h = Column(String(20), nullable=True)
     yolo_raw = Column(Text, nullable=True)
-    attributes = Column(JSONB, default=dict)
+    attributes = Column(JSON, default=dict)
     description = Column(Text, nullable=True)
     bbox_index = Column(Integer, nullable=True)
     target_id = Column(String(50), nullable=True)

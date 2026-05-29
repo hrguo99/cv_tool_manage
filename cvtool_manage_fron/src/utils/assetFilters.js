@@ -92,7 +92,7 @@ export function assetMatchesAttributeFilters(asset = {}, filters = {}) {
   }
 
   if (selectedKeys.length) {
-    return true;
+    return selectedKeys.some((key) => assetHasAttributeKey(asset, key));
   }
 
   return true;

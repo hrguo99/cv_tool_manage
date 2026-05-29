@@ -1,10 +1,101 @@
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from uuid import UUID
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 from app.models.asset import PendingAsset, PendingAnnotation
 from app.models.annotation import Asset, Annotation
 from app.repositories.base import BaseRepository
+
+
+class AssetFilterOptions:
+    """Filter options for listing assets, reducing method signature complexity."""
+
+    def __init__(
+        self,
+        keyword: str = None,
+        unit_name: str = None,
+        batch_name: str = None,
+        batch_id: str = None,
+        class_name: str = None,
+        scene: str = None,
+        light: str = None,
+        weather: str = None,
+        payload_type: str = None,
+        quality: str = None,
+        attr_key: str = None,
+        attr_value: str = None,
+    ):
+        self.keyword = keyword
+        self.unit_name = unit_name
+        self.batch_name = batch_name
+        self.batch_id = batch_id
+        self.class_name = class_name
+        self.scene = scene
+        self.light = light
+        self.weather = weather
+        self.payload_type = payload_type
+        self.quality = quality
+        self.attr_key = attr_key
+        self.attr_value = attr_value
+
+    def to_conditions(self, session: Session) -> tuple:
+        """Convert filter options to SQLAlchemy conditions and join flag."""
+        from app.models.annotation import Annotation
+        from app.models.asset_attribute import AssetAttribute
+        from app.core.database_strategy import get_database_strategy
+        import json
+
+        strategy = get_database_strategy()
+        is_dm = strategy.is_dameng()
+
+        conditions = [Asset.deleted_at.is_(None)]
+        join_asset_attrs = False
+
+        if self.keyword:
+            conditions.append(Asset.file_name.contains(self.keyword))
+        if self.unit_name:
+            conditions.append(Asset.uploader_org == self.unit_name)
+        if self.batch_name:
+            conditions.append(Asset.batch_id == self.batch_name)
+        if self.batch_id:
+            conditions.append(Asset.batch_id == self.batch_id)
+        if self.quality:
+            conditions.append(Asset.quality == self.quality)
+        if self.class_name:
+            class_subquery = session.query(Annotation.asset_id).filter(
+                Annotation.deleted_at.is_(None),
+                Annotation.class_name == self.class_name
+            ).distinct().subquery()
+            conditions.append(Asset.id.in_(class_subquery))
+
+        if self.scene:
+            conditions.append(AssetAttribute.scene == self.scene)
+            join_asset_attrs = True
+        if self.light:
+            conditions.append(AssetAttribute.light_condition == self.light)
+            join_asset_attrs = True
+        if self.weather:
+            conditions.append(AssetAttribute.weather == self.weather)
+            join_asset_attrs = True
+        if self.payload_type:
+            if is_dm:
+                # DaMeng: use JSON_VALUE function
+                conditions.append(
+                    AssetAttribute.extra_attributes.cast(json.String).contains(f'"payload_type":"{self.payload_type}"')
+                )
+            else:
+                # PostgreSQL: use JSONB ->> operator
+                conditions.append(
+                    AssetAttribute.extra_attributes.cast(json.String).contains(f'"payload_type":"{self.payload_type}"')
+                )
+            join_asset_attrs = True
+
+        if self.attr_key and self.attr_value:
+            conditions.append(Asset.image_attributes.cast(json.String).contains(f'"{self.attr_key}":"{self.attr_value}"'))
+        elif self.attr_key:
+            conditions.append(Asset.image_attributes.cast(json.String).contains(f'"{self.attr_key}"'))
+
+        return conditions, join_asset_attrs
 
 
 class AssetRepository(BaseRepository[Asset]):
@@ -75,52 +166,24 @@ class AssetRepository(BaseRepository[Asset]):
         page: int = 1,
         page_size: int = 20
     ):
-        from app.models.annotation import Annotation
         from app.models.asset_attribute import AssetAttribute
-        import json
+        from sqlalchemy import func
 
-        conditions = [Asset.deleted_at.is_(None)]
-        join_asset_attrs = False
-
-        if keyword:
-            conditions.append(Asset.file_name.contains(keyword))
-        if unit_name:
-            conditions.append(Asset.uploader_org == unit_name)
-        if batch_name:
-            conditions.append(Asset.batch_id == batch_name)
-        if batch_id:
-            conditions.append(Asset.batch_id == batch_id)
-        if quality:
-            conditions.append(Asset.quality == quality)
-        if class_name:
-            class_subquery = self.session.query(Annotation.asset_id).filter(
-                Annotation.deleted_at.is_(None),
-                Annotation.class_name == class_name
-            ).distinct().subquery()
-            conditions.append(Asset.id.in_(class_subquery))
-
-        # Attribute filtering - use asset_attributes table when available
-        if scene:
-            conditions.append(AssetAttribute.scene == scene)
-            join_asset_attrs = True
-        if light:
-            conditions.append(AssetAttribute.light_condition == light)
-            join_asset_attrs = True
-        if weather:
-            conditions.append(AssetAttribute.weather == weather)
-            join_asset_attrs = True
-        if payload_type:
-            # payload_type stored in extra_attributes JSONB
-            conditions.append(
-                AssetAttribute.extra_attributes.cast(json.String).contains(f'"payload_type":"{payload_type}"')
-            )
-            join_asset_attrs = True
-
-        # Legacy: attr_key/attr_value still use old JSONB approach on assets table
-        if attr_key and attr_value:
-            conditions.append(Asset.image_attributes.cast(json.String).contains(f'"{attr_key}":"{attr_value}"'))
-        elif attr_key:
-            conditions.append(Asset.image_attributes.cast(json.String).contains(f'"{attr_key}"'))
+        filter_opts = AssetFilterOptions(
+            keyword=keyword,
+            unit_name=unit_name,
+            batch_name=batch_name,
+            batch_id=batch_id,
+            class_name=class_name,
+            scene=scene,
+            light=light,
+            weather=weather,
+            payload_type=payload_type,
+            quality=quality,
+            attr_key=attr_key,
+            attr_value=attr_value,
+        )
+        conditions, join_asset_attrs = filter_opts.to_conditions(self.session)
 
         query = self.session.query(Asset)
         if join_asset_attrs:
@@ -131,8 +194,29 @@ class AssetRepository(BaseRepository[Asset]):
         q = q.offset(offset).limit(page_size)
         items = list(q.all())
 
+        count_query = self.session.query(func.count()).select_from(Asset)
+        if join_asset_attrs:
+            count_query = count_query.join(AssetAttribute, Asset.id == AssetAttribute.asset_id)
+        total = count_query.filter(and_(*conditions)).scalar()
+
+        return items, total
+
+    def list_assets_with_filter(self, filter_opts: AssetFilterOptions, page: int = 1, page_size: int = 20):
+        """List assets using AssetFilterOptions object."""
+        from app.models.asset_attribute import AssetAttribute
         from sqlalchemy import func
-        # Count query must also apply the join if asset_attributes are used
+
+        conditions, join_asset_attrs = filter_opts.to_conditions(self.session)
+
+        query = self.session.query(Asset)
+        if join_asset_attrs:
+            query = query.join(AssetAttribute, Asset.id == AssetAttribute.asset_id)
+
+        q = query.filter(and_(*conditions)).order_by(Asset.created_at.desc())
+        offset = (page - 1) * page_size
+        q = q.offset(offset).limit(page_size)
+        items = list(q.all())
+
         count_query = self.session.query(func.count()).select_from(Asset)
         if join_asset_attrs:
             count_query = count_query.join(AssetAttribute, Asset.id == AssetAttribute.asset_id)

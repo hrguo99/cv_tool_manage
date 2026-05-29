@@ -3,9 +3,11 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import decode_access_token
+from app.core.logging_config import get_logger
 from app.schemas.auth import LoginRequest, LoginResponse, UserResponse
 from app.services.auth import AuthService
 
+logger = get_logger("app.api.v1.auth")
 router = APIRouter(prefix="/auth", tags=["认证"])
 
 
@@ -19,11 +21,20 @@ async def get_current_user_id(authorization: str = Header(None)) -> Optional[str
 
 @router.post("/login", response_model=LoginResponse)
 async def login(request: LoginRequest, db: Session = Depends(get_db)):
-    service = AuthService(db)
-    result = service.login(request.username, request.password)
-    if not result:
-        raise HTTPException(status_code=401, detail="账号或密码错误")
-    return result
+    logger.debug(f"Login attempt for user: {request.username}")
+    try:
+        service = AuthService(db)
+        result = service.login(request.username, request.password)
+        if not result:
+            logger.warning(f"Failed login attempt for user: {request.username}")
+            raise HTTPException(status_code=401, detail="账号或密码错误")
+        logger.info(f"User logged in successfully: {request.username}")
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Login error: {e}")
+        raise HTTPException(status_code=500, detail="登录失败")
 
 
 @router.get("/me", response_model=UserResponse)

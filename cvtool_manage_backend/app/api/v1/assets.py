@@ -4,6 +4,7 @@ from typing import Optional
 from uuid import UUID
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.logging_config import get_logger
 from app.schemas.asset import AssetResponse, AssetListItem, AssetUpdate
 from app.schemas.common import PageResponse
 from app.repositories.asset import AssetRepository, AnnotationRepository
@@ -11,6 +12,7 @@ from app.repositories.batch import BatchRepository
 from app.services.file_service import FileService
 import json
 
+logger = get_logger("app.api.v1.assets")
 router = APIRouter(prefix="/assets", tags=["数据资产"])
 
 
@@ -164,10 +166,12 @@ async def list_assets(
 
 @router.get("/{asset_id}", response_model=AssetResponse)
 async def get_asset(asset_id: UUID, db: Session = Depends(get_db)):
+    logger.debug(f"Fetching asset: {asset_id}")
     repo = AssetRepository(db)
     ann_repo = AnnotationRepository(db)
     asset = repo.find_by_id(asset_id)
     if not asset:
+        logger.warning(f"Asset not found: {asset_id}")
         raise HTTPException(status_code=404, detail="资产不存在")
 
     # Get annotations for this asset

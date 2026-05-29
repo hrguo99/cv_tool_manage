@@ -1,14 +1,26 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// 安全读取环境变量，带默认值
+function getEnv(key, defaultValue) {
+  try {
+    return import.meta.env[key] || defaultValue;
+  } catch {
+    return defaultValue;
+  }
+}
+
+const API_PROXY_TARGET = getEnv("VITE_API_PROXY_TARGET", "http://localhost:8080");
+const API_PROXY_PATH = getEnv("VITE_API_PROXY_PATH", "/api/v1");
+
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5174,
-    host: "0.0.0.0",
+    port: Number(getEnv("VITE_PORT", "5174")) || 5174,
+    host: getEnv("VITE_HOST", "0.0.0.0"),
     proxy: {
-      "/api/v1": {
-        target: "http://localhost:8080",
+      [API_PROXY_PATH]: {
+        target: API_PROXY_TARGET,
         changeOrigin: true,
       },
     },

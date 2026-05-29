@@ -1,4 +1,4 @@
-const EMPTY_ATTRIBUTE_VALUES = new Set(["", "-", "未填写", "未提供", "null", "undefined"]);
+const EMPTY_ATTRIBUTE_VALUES = new Set([null, undefined, "", "-", "未填写", "未提供", "null", "undefined"]);
 
 export const IMAGE_ATTRIBUTE_GROUPS = [
   { key: "影像信息", label: "影像信息", fields: ["影像ID", "文件名", "文件类型", "存储路径", "图像长度", "图像宽度", "中心点经度", "中心点纬度", "中心点高程", "中心点网格编码", "左下角经度", "左下角纬度", "右上角经度", "右上角纬度", "定位精度", "图像分辨率"] },

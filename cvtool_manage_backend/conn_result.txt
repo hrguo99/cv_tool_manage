@@ -1,1 +1,0 @@
-FAILED: OperationalError: OperationalError('connection failed: connection to server at "127.0.0.1", port 5432 failed: ��������:  �û� "postgres" Password ��֤ʧ��')

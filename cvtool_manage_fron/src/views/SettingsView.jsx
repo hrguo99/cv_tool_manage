@@ -189,7 +189,7 @@ function SettingsView({
                         <small>{(rolePermissions[user.role] || []).length} 项权限</small>
                       </td>
                       <td>
-                        <select className="inline-role-select" value={user.unitName || ""} onChange={(event) => onUpdateUserUnit(user.id, event.target.value)}>
+                        <select className="inline-role-select" value={user.unitName || ""} onChange={(event) => { console.log("UNIT CHANGE:", user.id, event.target.value); onUpdateUserUnit(user.id, event.target.value); }}>
                           {units.length ? units.map((unit) => <option value={unit.name} key={unit.id || unit.name}>{unit.name}</option>) : <option value="">-</option>}
                         </select>
                       </td>

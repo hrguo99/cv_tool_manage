@@ -28,12 +28,23 @@ class BaseRepository(Generic[ModelType]):
     def update(self, id: UUID, data: dict) -> Optional[ModelType]:
         obj = self.get_by_id(id)
         if obj:
+            # Map camelCase keys to snake_case for database model
+            key_mapping = {}
             for key, value in data.items():
-                if hasattr(obj, key):
+                mapped_key = self._camel_to_snake(key) if hasattr(obj, self._camel_to_snake(key)) else key
+                if hasattr(obj, mapped_key):
+                    setattr(obj, mapped_key, value)
+                elif hasattr(obj, key):
                     setattr(obj, key, value)
             self.session.flush()
             self.session.refresh(obj)
         return obj
+
+    @staticmethod
+    def _camel_to_snake(name: str) -> str:
+        import re
+        s1 = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
+        return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
 
     def delete(self, id: UUID) -> bool:
         obj = self.get_by_id(id)

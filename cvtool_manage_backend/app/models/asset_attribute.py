@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, DateTime
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Column, String, DateTime, JSON
 from app.models.base import Base
 
 
@@ -14,8 +13,8 @@ class AssetAttribute(Base):
     weather = Column(String(100), default='')
     light_condition = Column(String(100), default='')
     scene = Column(String(100), default='')
-    raw_attributes = Column(JSONB, default=dict)
-    extra_attributes = Column(JSONB, default=dict)
+    raw_attributes = Column(JSON, default=dict)
+    extra_attributes = Column(JSON, default=dict)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     deleted_at = Column(DateTime, nullable=True)

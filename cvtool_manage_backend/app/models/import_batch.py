@@ -1,7 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, DateTime, Integer, BigInteger, Text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Column, String, DateTime, Integer, BigInteger, Text, JSON
 from app.models.base import Base
 
 
@@ -23,12 +22,12 @@ class ImportBatch(Base):
     image_count = Column(Integer, default=0)
     object_count = Column(Integer, default=0)
     class_count = Column(Integer, default=0)
-    classes = Column(JSONB, default=list)
+    classes = Column(JSON, default=list)
     parsed_pass_count = Column(Integer, default=0)
     parsed_warning_count = Column(Integer, default=0)
     file_key = Column(Text, nullable=True)
     file_size = Column(BigInteger, default=0)
-    parse_warnings = Column(JSONB, default=list)
+    parse_warnings = Column(JSON, default=list)
     stocked_at = Column(DateTime, nullable=True)
     review_finished_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

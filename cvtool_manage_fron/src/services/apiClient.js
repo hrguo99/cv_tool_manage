@@ -395,6 +395,7 @@ export async function createUserInBackend(payload) {
 
 export async function updateUserInBackend(userId, payload) {
   const token = getApiToken();
+  console.log("updateUserInBackend CALLED:", userId, payload);
   const response = await fetch(buildUrl(`/users/${userId}`), {
     method: "PATCH",
     headers: {
@@ -403,7 +404,10 @@ export async function updateUserInBackend(userId, payload) {
     },
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw new Error("更新失败");
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ detail: response.statusText }));
+    throw new ApiError(err.detail || "更新失败", { status: response.status });
+  }
   return response.json();
 }
 
@@ -629,6 +633,15 @@ export async function loadTrendFromBackend(days = 30) {
   return response.json();
 }
 
+export async function loadTrendByUnitFromBackend(days = 30) {
+  const token = getApiToken();
+  const response = await fetch(buildUrl("/stats/trend-by-unit", { days }), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error("加载按单位趋势数据失败");
+  return response.json();
+}
+
 export async function loadDistributionFromBackend(metric = "environment") {
   const token = getApiToken();
   const response = await fetch(buildUrl("/stats/distribution", { metric }), {
@@ -644,6 +657,17 @@ export async function loadClassImageDistributionFromBackend() {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error("加载类别图片分布失败");
+  return response.json();
+}
+
+export async function loadFilterOptionsFromBackend(batchIds = []) {
+  const token = getApiToken();
+  const params = {};
+  if (batchIds.length) params.batchIds = batchIds.join(",");
+  const response = await fetch(buildUrl("/stats/filter-options", params), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error("加载筛选选项失败");
   return response.json();
 }
 

@@ -10,7 +10,6 @@ import { CLASS_COLORS, sceneFromAttrs, valueFromAttrs } from "../utils/parser.js
 import StatusTag from "../shared/ui/StatusTag.jsx";
 import KpiCard from "../shared/ui/KpiCard.jsx";
 import { ROLE_OPTIONS } from "../domain/auth/permissions.js";
-import { localDayKey } from "../domain/stats/dashboardStats.js";
 import { DEFAULT_REVIEW_SAMPLE_PERCENT, nextReviewAssetId } from "../domain/review/reviewSampling.js";
 import {
   ReviewAttributeGroup,
@@ -24,7 +23,7 @@ import {
   reviewTargetsFor,
 } from "../features/manual-review/reviewAssetDisplay.jsx";
 
-function OverviewView({ stats, batches, assets, datasetVersions, exportTasks, trendData, envDistribution, classImageDistribution, setActiveView }) {
+function OverviewView({ stats, batches, assets, datasetVersions, exportTasks, trendData, trendByUnitData, envDistribution, classImageDistribution, setActiveView }) {
   const [trendRange, setTrendRange] = useState(30);
   const [trendMode, setTrendMode] = useState("dailyByUnit");
   const [categoryMetric, setCategoryMetric] = useState("images");
@@ -34,48 +33,65 @@ function OverviewView({ stats, batches, assets, datasetVersions, exportTasks, tr
   const assetItems = assets?.items ?? assets ?? [];
 
   const recentBatches = batches.slice(0, 5).map((b) => {
-    const related = assetItems.filter((a) => a.batchId === b.id);
-    const passCount = related.filter((a) => a.quality === "pass").length;
-    const passRateValue = related.length ? Math.round((passCount / related.length) * 10000) / 100 : 0;
-    return { ...b, imageCount: related.length, passRate: related.length ? `${passRateValue}%` : "-", passRateValue };
+    // Use backend data directly - imageCount from batch, pass rate from review sampling
+    const imageCount = b.imageCount ?? 0;
+    // Use review sampling results for pass rate (passedSampleCount / sampleCount)
+    const passCount = b.passedSampleCount ?? b.parsedPassCount ?? 0;
+    const sampleCount = b.sampleCount ?? 0;
+    const passRateValue = sampleCount > 0
+      ? Math.round((passCount / sampleCount) * 10000) / 100
+      : (imageCount > 0 ? Math.round((passCount / imageCount) * 10000) / 100 : 0);
+    return { ...b, imageCount, passRate: imageCount ? `${passRateValue}%` : "-", passRateValue };
   });
 
   const abnormalCount = ((stats?.qualityCounts?.warning || 0) + (stats?.qualityCounts?.fail || 0));
-  const allTrendUnits = [...new Set(assetItems.map((asset) => asset.uploaderOrg || "").filter(Boolean))];
-  const primaryTrendUnits = allTrendUnits.slice(0, 5);
-  const trendLegendItems = [
-    ...primaryTrendUnits.map((name, index) => ({ name, key: `unit_${index}`, color: CLASS_COLORS[index % CLASS_COLORS.length] })),
-    ...(allTrendUnits.length > primaryTrendUnits.length ? [{ name: "其他单位", key: "unit_other", color: "#94A3B8" }] : []),
-  ];
-  const visibleTrend = trendData.slice(-trendRange).map((row) => {
-    const next = { ...row, total: 0 };
-    trendLegendItems.forEach((item) => { next[item.key] = 0; });
-    return next;
-  });
-  const visibleTrendMap = new Map(visibleTrend.map((row) => [row.key, row]));
-  const primaryTrendUnitSet = new Set(primaryTrendUnits);
-  assetItems.forEach((asset) => {
-    const row = visibleTrendMap.get(localDayKey(asset.createdAt || Date.now()));
-    if (!row) return;
-    const unit = asset.uploaderOrg || "";
-    const unitIndex = primaryTrendUnits.indexOf(unit);
-    const key = unitIndex >= 0 ? `unit_${unitIndex}` : primaryTrendUnitSet.size ? "unit_other" : "unit_0";
-    if (row[key] === undefined) row[key] = 0;
-    row[key] += 1;
-    row.total += 1;
-  });
-  const activeTrendRows = visibleTrend.filter((row) => row.total > 0);
-  const trendChartRows = activeTrendRows.length ? activeTrendRows : visibleTrend;
-  const activeTrendLegendItems = trendLegendItems.filter((item) => visibleTrend.some((row) => Number(row[item.key]) > 0));
-  const trendUnitSummaryRows = trendLegendItems
-    .map((item) => ({
-      name: item.name,
-      value: visibleTrend.reduce((sum, row) => sum + (Number(row[item.key]) || 0), 0),
-      color: item.color,
+
+  // Backend trend-by-unit data for dailyByUnit and unitTotal modes
+  const trendByUnitUnits = trendByUnitData?.units || [];
+  const trendByUnitRows = trendByUnitData?.data || [];
+  const visibleTrendByUnit = trendByUnitRows.slice(-trendRange);
+
+  // Build legend items from backend units (not derived from assetItems)
+  const trendLegendItems = trendByUnitUnits.map((name, index) => ({
+    name,
+    key: `unit_${index}`,
+    color: CLASS_COLORS[index % CLASS_COLORS.length],
+  }));
+
+  // For selectedRangeTotal and chart data, use appropriate data source based on mode
+  const backendTrendForTotal = trendData.slice(-trendRange);
+  const selectedRangeTotal = trendMode === "dailyTotal"
+    ? backendTrendForTotal.reduce((sum, row) => sum + (row.total || 0), 0)
+    : visibleTrendByUnit.reduce((sum, row) => sum + (row.total || 0), 0);
+
+  // Chart rows depend on mode
+  const trendChartRows = trendMode === "dailyTotal"
+    ? backendTrendForTotal.filter((row) => row.total > 0).length
+      ? backendTrendForTotal.filter((row) => row.total > 0)
+      : backendTrendForTotal
+    : (trendMode === "dailyByUnit"
+      ? visibleTrendByUnit
+      : visibleTrendByUnit); // unitTotal uses same data, just aggregated differently
+
+  // Legend items that have data
+  const activeTrendLegendItems = trendLegendItems.filter((item) =>
+    visibleTrendByUnit.some((row) => Number(row[item.key]) > 0)
+  );
+
+  // Active trend rows (days with imports) for summary
+  const activeTrendRows = visibleTrendByUnit.filter((row) => row.total > 0);
+
+  // Unit summary for unitTotal mode - sum up from backend data
+  const trendUnitSummaryRows = trendByUnitUnits
+    .map((name, index) => ({
+      name,
+      value: visibleTrendByUnit.reduce((sum, row) => sum + (Number(row[`unit_${index}`]) || 0), 0),
+      color: CLASS_COLORS[index % CLASS_COLORS.length],
     }))
     .filter((item) => item.value > 0);
-  const selectedRangeTotal = visibleTrend.reduce((sum, row) => sum + row.total, 0);
+
   const topTrendUnit = trendUnitSummaryRows[0];
+
   const trendSubtitle = trendMode === "dailyTotal"
     ? "只展示有导入记录的日期，统计每天一共导入多少张"
     : trendMode === "unitTotal"
@@ -454,7 +470,7 @@ function OverviewView({ stats, batches, assets, datasetVersions, exportTasks, tr
                           <span className="quality-meter"><i style={{ width: `${b.passRateValue}%` }} /></span>
                         </div>
                       </td>
-                      <td><StatusTag status="parsed" /></td>
+                      <td><StatusTag status={b.stockStatus === "已入库" ? "pass" : b.stockStatus === "未入库" ? "editing" : "editing"} label={b.stockStatus} /></td>
                       <td><button className="link-button" type="button" onClick={() => setActiveView("ingest")}>查看</button></td>
                     </tr>
                   ))}

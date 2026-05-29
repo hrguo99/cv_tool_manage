@@ -3,14 +3,9 @@ import { CheckCircle2, Edit3, Save, Trash2, X } from "lucide-react";
 import { CLASS_COLORS } from "../utils/parser.js";
 import useDismissableLayer from "../shared/hooks/useDismissableLayer.js";
 import { deleteDatasetVersionRecord, saveDatasetVersionRecord } from "../repositories/datasetVersionRepository.js";
-import { previewDatasetFromBackend, loadAssetsCountFromBackend } from "../services/apiClient.js";
+import { previewDatasetFromBackend, loadAssetsCountFromBackend, loadFilterOptionsFromBackend } from "../services/apiClient.js";
 import {
   DEFAULT_SPLIT,
-  assetClasses,
-  assetLight,
-  assetPayloadType,
-  assetScene,
-  assetWeather,
   createDefaultFilters,
   filterValues,
   objectCount,
@@ -101,12 +96,17 @@ export default function DatasetVersionsView({
   onOpenExports,
   canManageDatasets = true,
 }) {
-  const classNames = useMemo(() => {
-    const assetItems = assets?.items ?? assets ?? [];
-    const fromStats = stats.classStats?.map((item) => item.name).filter(Boolean) || [];
-    const fromAssets = [...new Set(assetItems.flatMap((asset) => assetClasses(asset)))];
-    return [...new Set([...fromStats, ...fromAssets])];
-  }, [assets, stats.classStats]);
+  const [filterOptions, setFilterOptions] = useState({
+    scenes: [],
+    weather: [],
+    lights: [],
+    payloadTypes: [],
+    uploaderOrgs: [],
+    classes: [],
+    qualities: [],
+  });
+
+  const classNames = filterOptions.classes || [];
 
   const [basicInfo, setBasicInfo] = useState({
     name: "训练数据集",
@@ -120,6 +120,21 @@ export default function DatasetVersionsView({
   const [editingVersionId, setEditingVersionId] = useState("");
   const [versionEditDraft, setVersionEditDraft] = useState({ status: "已冻结" });
   const [previewData, setPreviewData] = useState(null);
+
+  // Load filter options from backend when selectedBatchIds changes
+  const filterOptionsRef = useRef(null);
+  useEffect(() => {
+    let cancelled = false;
+    loadFilterOptionsFromBackend(selectedBatchIds)
+      .then((options) => {
+        if (!cancelled) {
+          filterOptionsRef.current = options;
+          setFilterOptions(options);
+        }
+      })
+      .catch((err) => console.error("Failed to load filter options:", err));
+    return () => { cancelled = true; };
+  }, [selectedBatchIds, loadFilterOptionsFromBackend]);
 
   const availableBatches = useMemo(() => {
     return batches.map((batch) => {
@@ -153,14 +168,21 @@ export default function DatasetVersionsView({
   const selectedBatches = useMemo(() => availableBatches.filter((batch) => selectedBatchSet.has(batch.id)), [availableBatches, selectedBatchSet]);
   const selectedAssetsBeforeFilters = useMemo(() => {
     const assetItems = assets?.items ?? assets ?? [];
+    // When no batch is selected, use all assets for computing filter options
+    // This prevents filter options from disappearing when selection is empty
+    if (selectedBatchIds.length === 0) {
+      return assetItems;
+    }
     return assetItems.filter((asset) => selectedBatchSet.has(asset.batchId));
-  }, [assets, selectedBatchSet]);
-  const sceneOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map(assetScene)), [selectedAssetsBeforeFilters]);
-  const weatherOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map(assetWeather)), [selectedAssetsBeforeFilters]);
-  const payloadTypeOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map(assetPayloadType)), [selectedAssetsBeforeFilters]);
-  const uploaderOrgOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map((a) => a.uploaderOrg)), [selectedAssetsBeforeFilters]);
-  const lightOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map(assetLight)), [selectedAssetsBeforeFilters]);
-  const qualityOptions = useMemo(() => uniqueOptions(selectedAssetsBeforeFilters.map((a) => a.quality).filter(Boolean)), [selectedAssetsBeforeFilters]);
+  }, [assets, selectedBatchSet, selectedBatchIds]);
+
+  // Use backend filter options directly
+  const sceneOptions = filterOptions.scenes || [];
+  const weatherOptions = filterOptions.weather || [];
+  const lightOptions = filterOptions.lights || [];
+  const payloadTypeOptions = filterOptions.payloadTypes || [];
+  const uploaderOrgOptions = filterOptions.uploaderOrgs || [];
+  const qualityOptions = filterOptions.qualities || ["pass", "warning", "fail"];
   const activeFilters = useMemo(() => ({
     scene: filterValues(filters.scene).filter((item) => sceneOptions.includes(item)),
     className: filterValues(filters.className).filter((item) => classNames.includes(item)),
@@ -191,11 +213,7 @@ export default function DatasetVersionsView({
   const [filterPercent, setFilterPercent] = useState(0);
 
   useEffect(() => {
-    if (!selectedBatchIds.length) {
-      setPreviewData(null);
-      setFilterPercent(0);
-      return;
-    }
+    // When no batch selected, pass empty array to backend to get all assets
     Promise.all([
       previewDatasetFromBackend({
         batchIds: selectedBatchIds,

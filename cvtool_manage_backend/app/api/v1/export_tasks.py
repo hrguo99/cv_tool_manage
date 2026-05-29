@@ -7,11 +7,13 @@ import json
 from datetime import datetime
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.logging_config import get_logger
 from app.schemas.export_task import ExportTaskCreate, ExportTaskResponse, ExportTaskListItem, YoloExportRequest, ManifestExportRequest, AttributesExportRequest
 from app.schemas.common import PageResponse
 from app.services.export_service import ExportService
 from app.services.file_service import FileService
 
+logger = get_logger("app.api.v1.export_tasks")
 router = APIRouter(prefix="/export-tasks", tags=["导出任务"])
 
 
@@ -24,6 +26,7 @@ async def list_tasks(
     pageSize: int = Query(20, ge=1, le=500),
     db: Session = Depends(get_db)
 ):
+    logger.debug(f"Listing export tasks: page={page}, pageSize={pageSize}")
     service = ExportService(db)
     items, total = service.list_tasks(
         dataset_version_id=UUID(datasetVersionId) if datasetVersionId else None,

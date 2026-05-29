@@ -3,6 +3,7 @@ from typing import Optional, List
 from uuid import UUID
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.logging_config import get_logger
 from app.schemas.batch import (
     BatchCreate, BatchResponse, BatchListItem, BatchDetailResponse,
     ParseResult, ReviewConfigUpdate
@@ -11,6 +12,7 @@ from app.schemas.common import PageResponse
 from app.services.import_service import ImportService
 from app.services.review_service import ReviewService
 
+logger = get_logger("app.api.v1.import_batches")
 router = APIRouter(prefix="/import-batches", tags=["导入批次"])
 
 
@@ -79,6 +81,7 @@ async def list_batches(
 
 @router.post("", response_model=BatchResponse)
 async def create_batch(request: BatchCreate, db: Session = Depends(get_db)):
+    logger.info(f"Creating batch: {request.batchName}")
     service = ImportService(db)
     result = service.create_batch(
         batch_name=request.batchName,
